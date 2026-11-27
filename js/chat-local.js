@@ -35,6 +35,15 @@ const RULES = [
   { k: ["animal"], a: "Tu animal está en peligro y tu imagen puede ayudar a que lo conozcan. Usa los datos de su ficha para tu prompt." },
 ];
 
+// Saludos, gracias y despedidas: Honti contesta con cariño y vuelve al tema.
+const SOCIAL = [
+  { k: [" hola ", " holi ", " buenas ", " buenos dias ", " buenas tardes ", " hey ", " saludos "], a: "¡Hola! 🐾 Qué bueno verte. Pregúntame sobre prompts, imágenes con IA, la historia de la IA o tu animal en peligro." },
+  { k: [" como estas ", " que tal ", " como te va "], a: "¡Muy bien, moviendo la cola! 🐶 ¿Y tú? Cuéntame qué quieres saber de prompts o de tu animal." },
+  { k: [" gracias ", " muchas gracias ", " thank "], a: "¡Con gusto! 💛 Aquí estoy si quieres preguntar otra cosa." },
+  { k: [" chao ", " adios ", " hasta luego ", " bye ", " nos vemos "], a: "¡Hasta pronto! 🐾 Sigue practicando tus misiones." },
+  { k: [" quien eres ", " como te llamas ", " eres un perro ", " que eres "], a: "Soy Honti, el perro del colegio Ser School. Te ayudo a aprender a pedirle imágenes a una IA. 🐶" },
+];
+
 const CURIOUS_RE = /^(por que|porque|como|que pasa si|que pasaria|cuando|quien|para que|cual|sera que|es verdad)/;
 
 export function localReply(msg) {
@@ -45,6 +54,8 @@ export function localReply(msg) {
   const t = " " + norm(raw).replace(/[¿?¡!.,;:]/g, " ").replace(/\s+/g, " ") + " ";
   const rule = RULES.find((r) => r.k.some((k) => t.includes(k)));
   if (!rule) {
+    const social = SOCIAL.find((r) => r.k.some((k) => t.includes(k)));
+    if (social) return { text: social.a, enTema: true, curiosa: false };
     return { text: "¡Qué buena pregunta! Pero yo solo sé de prompts, de imágenes con IA, de la IA y de tu animal en peligro. ¿Me preguntas algo de eso?", enTema: false, curiosa: false };
   }
   const q = norm(raw).replace(/[¿¡]/g, "").trim();

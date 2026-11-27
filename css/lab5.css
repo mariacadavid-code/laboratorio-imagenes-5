@@ -130,3 +130,8 @@ select:focus-visible, input:focus-visible { outline: 3px solid var(--brand); out
 .fix-label { font-weight: 800; font-size: 0.86rem; color: var(--brand); }
 .fix-row .select { width: 100%; white-space: normal; }
 .ai-scale div span { display: block; }
+/* Entrada con la cuenta del colegio */
+.gbtn { display: flex; justify-content: center; min-height: 46px; margin: 6px 0 4px; }
+.code-alt { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.code-alt summary { cursor: pointer; font-weight: 700; color: var(--brand); padding: 6px 0; }
+.code-alt[open] summary { margin-bottom: 8px; }

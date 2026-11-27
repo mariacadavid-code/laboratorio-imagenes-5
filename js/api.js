@@ -3,9 +3,11 @@
 import { CFG, today } from "./util.js";
 import { localReply } from "./chat-local.js";
 
-let codigo = null;
+let sesion = null;
+let onExpired = () => {};
 export const isDemo = () => !CFG.API_URL;
-export const setCode = (c) => { codigo = c; };
+export const setSession = (s) => { sesion = s; };
+export const setExpiredHandler = (fn) => { onExpired = fn; };
 
 export async function call(action, payload = {}) {
   if (isDemo()) return demo(action, payload);
@@ -17,7 +19,7 @@ export async function call(action, payload = {}) {
     const res = await fetch(CFG.API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action, codigo, ...payload }),
+      body: JSON.stringify({ action, sesion, ...payload }),
       signal: ctl.signal,
     });
     j = await res.json();
@@ -26,7 +28,10 @@ export async function call(action, payload = {}) {
   } finally {
     clearTimeout(timer);
   }
-  if (!j.ok) throw new Error(j.error || "Error del servidor");
+  if (!j.ok) {
+    if (/SESION_VENCIDA/.test(j.error || "")) { onExpired(); throw new Error("Tu sesión venció. Entra otra vez."); }
+    throw new Error(j.error || "Error del servidor");
+  }
   return j.data;
 }
 
@@ -59,11 +64,12 @@ function stu(d, c) {
 async function demo(action, p) {
   await new Promise((r) => setTimeout(r, 250));
   const d = db();
-  const c = String(p.codigo || codigo || "").toUpperCase();
-  if (action === "login") {
+  const c = String(p.codigo || p.sesion || sesion || "").toUpperCase();
+  if (action === "login" || action === "resume") {
+    if (p.token) throw new Error("En el modo demo se entra con el código PRUEBA-101.");
     if (!DEMO_CODES.includes(c)) throw new Error("Ese código no aparece. Revísalo con tu profe. (En el modo demo usa PRUEBA-101).");
     const s = stu(d, c); saveDb(d);
-    return { codigo: c, grupo: s.grupo, animal: null, state: s.state, curiosidad: s.curiosidad, curiosidadHoy: s.curHoy, curiosidadTope: CURIOSITY_DAILY, demo: true };
+    return { codigo: c, sesion: c, grupo: s.grupo, animal: null, state: s.state, curiosidad: s.curiosidad, curiosidadHoy: s.curHoy, curiosidadTope: CURIOSITY_DAILY, demo: true };
   }
   const s = stu(d, c);
   if (action === "save") { s.state = p.state; saveDb(d); return { ok: true }; }

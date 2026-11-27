@@ -39,19 +39,67 @@ window.addEventListener("hashchange", route);
 document.addEventListener("state-changed", renderTopbar);
 window.addEventListener("pagehide", () => flush());
 
+// ---------------- Entrada: cuenta del colegio (Google) o, como plan B, el código ----------------
+// La primera vez con Google, el estudiante escribe su código una sola vez y su cuenta queda unida a él.
+// Después entra solo. El servidor guarda una huella cifrada del correo, nunca el correo.
 async function start() {
   const saved = sessionStorage.getItem(SESSION_KEY);
   if (saved) {
-    try { await enter(saved, true); return; } catch { sessionStorage.removeItem(SESSION_KEY); }
+    api.setSession(saved);
+    try { await enter({}, true, "resume"); return; } catch { sessionStorage.removeItem(SESSION_KEY); api.setSession(null); }
   }
   renderLogin();
 }
 
-async function enter(code, quiet) {
-  const c = String(code || "").trim().toUpperCase().replace(/\s+/g, "");
-  if (!/^[A-Z0-9-]{4,20}$/.test(c)) throw new Error("Escribe el código tal como te lo dio tu profe.");
-  api.setCode(c);
-  const d = await api.call("login", { codigo: c });
+let gisReady = false;
+let pendingToken = null;
+const googleOn = () => !!CFG.CLIENT_ID && !api.isDemo();
+function waitForGis(fn, tries = 0) {
+  if (window.google?.accounts?.id) return fn();
+  if (tries > 80) return; // si Google no carga, queda la entrada con código
+  setTimeout(() => waitForGis(fn, tries + 1), 150);
+}
+function initGis(autoPrompt = true) {
+  if (!googleOn()) return;
+  waitForGis(() => {
+    if (!gisReady) {
+      google.accounts.id.initialize({ client_id: CFG.CLIENT_ID, callback: onCredential, hd: CFG.DOMAIN, auto_select: true, itp_support: true, cancel_on_tap_outside: false });
+      gisReady = true;
+    }
+    const slot = document.getElementById("gbtn");
+    if (slot) google.accounts.id.renderButton(slot, { theme: "filled_blue", size: "large", shape: "pill", text: "signin_with", locale: "es", width: 280 });
+    if (autoPrompt && !S.codigo) google.accounts.id.prompt();
+  });
+}
+function jwtEmail(token) {
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(decodeURIComponent(atob(part).split("").map((c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(""))).email || "";
+  } catch { return ""; }
+}
+async function onCredential(resp) {
+  if (S.codigo) return;
+  const email = jwtEmail(resp.credential).toLowerCase();
+  if (!email.endsWith("@" + CFG.DOMAIN)) {
+    google.accounts.id.disableAutoSelect();
+    return renderLogin(`Esa cuenta no es del colegio. Entra con tu correo @${CFG.DOMAIN}.`, false);
+  }
+  put(app, h("p", { class: "loading center" }, "🐾 Entrando con tu cuenta del colegio…"));
+  try { await enter({ token: resp.credential }); }
+  catch (x) { renderLogin(x.message, false); }
+}
+
+async function enter(payload, quiet, action = "login") {
+  if (payload.codigo != null) {
+    const c = String(payload.codigo).trim().toUpperCase().replace(/\s+/g, "");
+    if (!/^[A-Z0-9-]{4,20}$/.test(c)) throw new Error("Escribe el código tal como te lo dio tu profe.");
+    payload = { ...payload, codigo: c };
+  }
+  const d = await api.call(action, payload);
+  if (d.vincular) { pendingToken = payload.token; renderLink(); return; }
+  pendingToken = null;
+  api.setSession(d.sesion);
+  sessionStorage.setItem(SESSION_KEY, d.sesion);
   S.codigo = d.codigo;
   S.grupo = d.grupo || "";
   S.animal = d.animal || null;
@@ -60,20 +108,28 @@ async function enter(code, quiet) {
   S.curHoy = Number(d.curiosidadHoy) || 0;
   S.curTope = Number(d.curiosidadTope) || 50;
   S.demo = !!d.demo || api.isDemo();
-  sessionStorage.setItem(SESSION_KEY, c);
-  if (!quiet) toast("🐾 ¡Hola! Ya entraste.", "win");
+  if (!quiet) toast(d.vinculado ? "🔗 ¡Listo! Tu cuenta quedó unida a tu código. La próxima vez entras solo." : "🐾 ¡Hola! Ya entraste.", "win", 5000);
   if (!location.hash || location.hash === "#/") location.hash = "#/inicio";
   else route();
 }
+
+api.setExpiredHandler(() => {
+  sessionStorage.removeItem(SESSION_KEY);
+  api.setSession(null);
+  S.codigo = null;
+  renderLogin("Tu sesión terminó. Entra otra vez.");
+});
 
 function logout() {
   flush();
   stopSpeaking();
   sessionStorage.removeItem(SESSION_KEY);
+  api.setSession(null);
+  if (googleOn() && window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
   S.codigo = null;
   S.state = defaultState();
   location.hash = "";
-  renderLogin();
+  renderLogin("", false);
 }
 
 // ---------------- Barra superior ----------------
@@ -119,23 +175,26 @@ const listen = (text) => listenButton(() => (typeof text === "function" ? text()
 const currentMission = () => ROUTE.find((m) => !missionDone(m.id)) || null;
 
 // ---------------- Portada y registro ----------------
-function renderLogin() {
-  topbar.hidden = true;
+function codeForm(onCode, label = "🔑 Escribe tu código", btnText = "Entrar 🐾") {
   const err = h("p", { class: "error", role: "alert" });
   const input = h("input", { class: "text-input code-input", id: "codigo", autocomplete: "off", spellcheck: "false", maxlength: "20", placeholder: "Ej: NUBE-123", "aria-describedby": "codigo-ayuda" });
-  const btn = h("button", { class: "btn primary big", type: "submit" }, "Entrar 🐾");
+  const btn = h("button", { class: "btn primary big", type: "submit" }, btnText);
   const form = h("form", { class: "login-form", onsubmit: async (e) => {
     e.preventDefault();
     err.textContent = "";
     btn.disabled = true;
     btn.textContent = "Entrando…";
-    try { await enter(input.value); }
-    catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = "Entrar 🐾"; input.focus(); }
+    try { await onCode(input.value); }
+    catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = btnText; input.focus(); }
   } },
-    h("label", { for: "codigo", class: "label" }, "🔑 Escribe tu código"),
+    h("label", { for: "codigo", class: "label" }, label),
     input,
-    h("p", { id: "codigo-ayuda", class: "muted small" }, "Tu profe te da el código. No escribas tu nombre ni tu correo."),
+    h("p", { id: "codigo-ayuda", class: "muted small" }, "Tu profe te da el código. No escribas tu nombre."),
     btn, err);
+  return { form, input };
+}
+
+function loginShell(...cardContent) {
   const intro = "¡Hola! Soy Honti. Aquí vas a aprender a pedirle imágenes a una IA, con tu animal en peligro. Todo se aprende practicando, en misiones.";
   const b = buddy(intro, "hi", { body: true });
   put(app,
@@ -144,8 +203,34 @@ function renderLogin() {
       h("h1", {}, h("span", { class: "h1-top" }, "Honti te orienta"), h("em", {}, "Laboratorio de imágenes")),
       b.el,
       listen(intro),
-      h("div", { class: "card login-card" }, form),
-      S.demo || api.isDemo() ? h("p", { class: "muted small" }, "🧪 Modo demo: usa el código PRUEBA-101.") : null));
+      h("div", { class: "card login-card" }, cardContent),
+      api.isDemo() ? h("p", { class: "muted small" }, "🧪 Modo demo: usa el código PRUEBA-101.") : null));
+}
+
+function renderLogin(msg = "", autoPrompt = true) {
+  topbar.hidden = true;
+  const { form, input } = codeForm((v) => enter({ codigo: v }));
+  if (!googleOn()) {
+    loginShell(msg ? h("p", { class: "error", role: "alert" }, msg) : null, form);
+    input.focus();
+    return;
+  }
+  loginShell(
+    h("p", { class: "label" }, "🏫 Entra con tu cuenta del colegio"),
+    h("div", { id: "gbtn", class: "gbtn" }),
+    msg ? h("p", { class: "error", role: "alert" }, msg) : null,
+    h("p", { class: "muted small" }, "La primera vez te pido tu código una sola vez. Después entras solo."),
+    h("details", { class: "code-alt" }, h("summary", {}, "¿No puedes entrar con Google? Usa tu código"), form));
+  initGis(autoPrompt);
+}
+
+// Primera vez con Google: unir la cuenta a su código.
+function renderLink() {
+  topbar.hidden = true;
+  const { form, input } = codeForm((v) => enter({ token: pendingToken, codigo: v }), "🔗 Es tu primera vez: escribe tu código", "Unir y entrar 🐾");
+  loginShell(
+    h("p", { class: "muted" }, "Solo esta vez. Así Honti sabe cuál es tu progreso y la próxima vez entras solo con tu cuenta del colegio."),
+    form);
   input.focus();
 }
 
@@ -377,7 +462,7 @@ function viewChat() {
       }
     } catch (x) {
       const rep = localReply(text);
-      chatLog.push({ who: "honti", text: x.message === "CHAT_LIMITE" ? "Hoy ya conversamos mucho. ¡Mañana seguimos! 🐾" : rep.text + " (Ahora respondo con mis notas: hoy no doy puntos de curiosidad.)" });
+      chatLog.push({ who: "honti", text: x.message === "CHAT_LIMITE" ? "Hoy ya conversamos mucho. ¡Mañana seguimos! 🐾" : rep.text });
     }
     send.disabled = false;
     paintList(); paintMeter(); renderTopbar();
