@@ -92,7 +92,7 @@ export function markMissionSolved(mission, ex, { firstTry, usedHint }) {
       if ([5, 6, 7, 8].every((i) => missionDone(i))) award("7-pasos");
     }
   } else {
-    ms.practiced += 1;
+    ms.practiced = (Number(ms.practiced) || 0) + 1;
   }
   common(firstTry, usedHint);
   save({ mision: mission.id, tipo: ex.type, correcto: true, pista: usedHint, xp: gain, modo: ms.done && !finished ? "libre" : "mision" });
