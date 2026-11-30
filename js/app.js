@@ -8,6 +8,7 @@ import { MISSIONS, ROUTE, newExercise, nextInRoute } from "./missions.js";
 import { viewSim } from "./sim.js";
 import { viewPareja } from "./pareja.js";
 import { videosFor } from "./videos.js";
+import { viewEntrena } from "./entrena.js";
 import { renderExercise } from "./exercises.js";
 import { PERSONAL_RE, localReply } from "./chat-local.js";
 import {
@@ -283,7 +284,10 @@ function viewMission(id) {
   const m = MISSIONS.find((x) => x.id === id);
   if (!m || m.soon) return notFound("Esa misión todavía no está lista.");
   if (!missionOpen(id)) return notFound("Primero termina la misión anterior. ¡Vas bien!");
-  if (m.kind) return missionFrame(m, m.kind === "sim" ? viewSim(m, missionEnd(m)) : viewPareja(m, missionEnd(m)));
+  if (m.kind) {
+    const views = { sim: viewSim, pareja: viewPareja, entrena: viewEntrena };
+    return missionFrame(m, views[m.kind](m, missionEnd(m)));
+  }
   const ms = mState(id);
   ms.read = true;
 

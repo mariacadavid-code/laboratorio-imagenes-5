@@ -190,3 +190,22 @@ select:focus-visible, input:focus-visible { outline: 3px solid var(--brand); out
 .video-play:hover .video-play-icon { transform: scale(1.08); }
 .video-play-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--lime); color: #344151; font-size: 1.6rem; transition: transform 0.18s; }
 .video-info { display: grid; gap: 2px; }
+
+/* ---------- Misión: Entrena a la IA ---------- */
+.entrena-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-weight: 700; margin-bottom: 10px; }
+.entrena-strip { display: flex; gap: 4px; flex-wrap: wrap; }
+.entrena-chip { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; font-weight: 800; }
+.entrena-chip.yes { background: var(--lime); color: #344151; }
+.entrena-chip.no { background: var(--brand-soft); color: var(--ink); }
+.entrena-card { text-align: center; }
+.entrena-photo { max-width: 460px; margin: 8px auto 4px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+.entrena-photo svg, .entrena-test svg { display: block; width: 100%; height: auto; }
+.entrena-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.entrena-test { margin: 0; border: 3px solid var(--ok); border-radius: var(--radius-sm); overflow: hidden; background: var(--card); }
+.entrena-test.bad { border-color: var(--bad); }
+.entrena-test figcaption { display: grid; gap: 2px; padding: 6px 8px; font-size: 0.8rem; }
+.entrena-test.bad figcaption span { color: var(--bad); font-weight: 700; }
+.entrena-score { text-align: center; font-weight: 800; font-size: 1.4rem; }
+.entrena-count { font: 800 3.2rem/1 var(--f-head); color: var(--brand); font-variant-numeric: tabular-nums; margin-top: 8px; }
+.entrena-acc { display: flex; align-items: center; gap: 10px; max-width: 420px; margin: 8px auto 0; font-weight: 700; }
+.entrena-story { display: grid; gap: 8px; font-weight: 600; }

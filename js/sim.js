@@ -9,19 +9,19 @@ import { STEPS, EJEMPLOS, frase } from "./ejemplos.js";
 import { S, mState, customProgress } from "./state.js";
 
 // Animales con datos para los 7 pasos (los otros dos tienen campos vacíos a propósito).
-const SIM_IDS = ["oso", "aguila", "delfin", "manati", "danta"];
+export const SIM_IDS = ["oso", "aguila", "delfin", "manati", "danta"];
 const GOAL = 3;          // imágenes perfectas con animales distintos para completar la misión
 const PTS_PERFECT = 20;  // puntos por cada animal nuevo con imagen perfecta
 
 // Cómo dibuja la "IA" cada dato correcto.
-const LOOK = {
+export const LOOK = {
   oso: { hab: "andes", mode: "ground", pal: { main: "#1f1f1f", second: "#efe0bd" } },
   aguila: { hab: "selva", mode: "branch", pal: { main: "#8f9399", second: "#ffffff", band: "#1f1f1f" } },
   delfin: { hab: "amazonia", mode: "water", pal: { main: "#f0a3b6", second: "#f8ccd6" } },
   manati: { hab: "costa", mode: "underwater", pal: { main: "#7b7e83", second: "#a2a5a9" } },
   danta: { hab: "andes", mode: "ground", pal: { main: "#3b2a20", second: "#ffffff" } },
 };
-const HAB_NAME = { andes: "los Andes", selva: "la selva", amazonia: "un río de la Amazonía", costa: "el agua del Caribe", desierto: "un desierto", ciudad: "una ciudad", nieve: "la nieve" };
+export const HAB_NAME = { andes: "los Andes", selva: "la selva", amazonia: "un río de la Amazonía", costa: "el agua del Caribe", desierto: "un desierto", ciudad: "una ciudad", nieve: "la nieve" };
 const STYLE_OF = (t) => /acuarela/i.test(t) ? "acuarela" : /lápices|lapices/i.test(t) ? "lapices" : /animado/i.test(t) ? "animado" : /cuentos/i.test(t) ? "cuento" : "realista";
 const STYLE_NAME = { realista: "foto realista", acuarela: "acuarela", lapices: "lápices de colores", animado: "dibujo animado", cuento: "libro de cuentos" };
 
@@ -215,7 +215,7 @@ function mixPart(from) {
   return s("circle", { cx: -50, cy: -48, r: 12, fill: "#1f1f1f" });
 }
 
-function scene(look) {
+export function scene(look) {
   const svg = s("svg", { viewBox: "0 0 400 300", class: `sim-svg style-${look.style}`, role: "img" });
   svg.append(s("defs", {},
     s("linearGradient", { id: "sim-rainbow", x1: 0, y1: 0, x2: 1, y2: 0 },

@@ -41,7 +41,9 @@ export const missionsDoneCount = () => ROUTE.filter((m) => missionDone(m.id)).le
 export const missionOpen = (id) => {
   if (S.teacherView) return true;
   const i = ROUTE.findIndex((m) => m.id === id);
-  return i === 0 || (i > 0 && missionDone(ROUTE[i - 1].id));
+  // Abierta si es la primera, si la anterior está hecha, o si ya avanzó más allá
+  // (así una misión nueva en medio de la ruta no bloquea a quien ya iba adelante).
+  return i === 0 || (i > 0 && missionDone(ROUTE[i - 1].id)) || ROUTE.slice(i).some((m) => missionDone(m.id));
 };
 
 let saveTimer = null;

@@ -368,6 +368,15 @@ export const MISSIONS = [
     ],
   },
   {
+    id: 16, emoji: "🧠", title: "Entrena a la IA", kind: "entrena",
+    tema: "cómo aprenden las IA: mirando muchas fotos con su nombre",
+    ficha: [
+      card("📸", "Antes de entender prompts, las IA tuvieron que aprender mirando muchísimas fotos con su nombre."),
+      card("🧑‍🏫", "Tú vas a ser quien enseña: le muestras fotos y le dices si es o no es tu animal."),
+      card("🤖", "Después la IA mira fotos nuevas y decide sola. ¿Aprendió bien o se confundió?"),
+    ],
+  },
+  {
     id: 4, emoji: "💬", title: "¿Qué es un prompt?", gen: "prompt",
     tema: "qué es un prompt, qué es prompting, que la IA adivina lo que falta y los 7 pasos de un buen prompt",
     ficha: [
