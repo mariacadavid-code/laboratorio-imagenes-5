@@ -39,9 +39,9 @@ window.addEventListener("hashchange", route);
 document.addEventListener("state-changed", renderTopbar);
 window.addEventListener("pagehide", () => flush());
 
-// ---------------- Entrada: cuenta del colegio (Google) o, como plan B, el código ----------------
-// La primera vez con Google, el estudiante escribe su código una sola vez y su cuenta queda unida a él.
-// Después entra solo. El servidor guarda una huella cifrada del correo, nunca el correo.
+// ---------------- Entrada: cuenta del colegio (Google) o, como plan B, un código de la profe ----------------
+// Con Google el estudiante entra directo: la primera vez el servidor lo inscribe solo (sin código).
+// El correo queda solo en la hoja privada de la profe; nunca va a Gemini.
 async function start() {
   const saved = sessionStorage.getItem(SESSION_KEY);
   if (saved) {
@@ -108,7 +108,7 @@ async function enter(payload, quiet, action = "login") {
   S.curHoy = Number(d.curiosidadHoy) || 0;
   S.curTope = Number(d.curiosidadTope) || 50;
   S.demo = !!d.demo || api.isDemo();
-  if (!quiet) toast(d.vinculado ? "🔗 ¡Listo! Tu cuenta quedó unida a tu código. La próxima vez entras solo." : "🐾 ¡Hola! Ya entraste.", "win", 5000);
+  if (!quiet) toast(d.nuevo ? "🐾 ¡Bienvenido al laboratorio! Ya quedaste inscrito." : "🐾 ¡Hola! Ya entraste.", "win", 5000);
   if (!location.hash || location.hash === "#/") location.hash = "#/inicio";
   else route();
 }
@@ -219,8 +219,8 @@ function renderLogin(msg = "", autoPrompt = true) {
     h("p", { class: "label" }, "🏫 Entra con tu cuenta del colegio"),
     h("div", { id: "gbtn", class: "gbtn" }),
     msg ? h("p", { class: "error", role: "alert" }, msg) : null,
-    h("p", { class: "muted small" }, "La primera vez te pido tu código una sola vez. Después entras solo."),
-    h("details", { class: "code-alt" }, h("summary", {}, "¿No puedes entrar con Google? Usa tu código"), form));
+    h("p", { class: "muted small" }, "Toca el botón azul y elige tu correo @serschool.edu.co. No necesitas código."),
+    h("details", { class: "code-alt" }, h("summary", {}, "¿Tu profe te dio un código? Úsalo aquí"), form));
   initGis(autoPrompt);
 }
 
