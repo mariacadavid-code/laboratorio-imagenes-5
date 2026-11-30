@@ -7,6 +7,7 @@ import { initA11y, listenButton, stopSpeaking } from "./a11y.js";
 import { MISSIONS, ROUTE, newExercise, nextInRoute } from "./missions.js";
 import { viewSim } from "./sim.js";
 import { viewPareja } from "./pareja.js";
+import { videosFor } from "./videos.js";
 import { renderExercise } from "./exercises.js";
 import { PERSONAL_RE, localReply } from "./chat-local.js";
 import {
@@ -342,7 +343,7 @@ function viewMission(id) {
   return h("div", { class: "mission-page" },
     h("nav", { class: "crumbs", "aria-label": "Ruta" }, h("a", { href: "#/misiones" }, "🗺️ Misiones"), " › ", `Misión ${m.num}`),
     h("div", { class: "mission-head" }, h("span", { class: "m-emoji", "aria-hidden": "true" }, m.emoji), h("div", {}, h("div", { class: "m-num" }, `Misión ${m.num}`), h("h1", {}, m.title))),
-    ficha, practice);
+    ficha, videosFor(id), practice);
 }
 const nextMission = (id) => nextInRoute(id);
 
@@ -356,6 +357,7 @@ function missionFrame(m, content) {
       h("div", { class: "ex-head" }, h("h2", {}, "📒 Cómo funciona"), listen(() => m.ficha.map((c) => c.text).join(". "))),
       h("div", { class: "ficha-grid" }, m.ficha.map((c) => h("article", { class: "fcard" },
         h("div", { class: "fcard-icon", "aria-hidden": "true" }, c.icon), h("div", {}, h("p", {}, c.text)))))),
+    videosFor(m.id),
     content);
 }
 
