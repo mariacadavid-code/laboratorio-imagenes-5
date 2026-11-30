@@ -24,7 +24,7 @@ export const BADGES = {
   racha5: { emoji: "🔥", name: "En racha", desc: "5 ejercicios seguidos al primer intento" },
   "rango-rio": { emoji: "🏞️", name: "Llegaste a Río", desc: "Rango 3 en la práctica a la medida" },
   "7-pasos": { emoji: "🪜", name: "Los 7 pasos", desc: "Completaste las misiones de los 7 pasos" },
-  ...Object.fromEntries(ROUTE.map((m) => [`mision-${m.id}`, { emoji: m.emoji, name: `Misión ${m.id}`, desc: `Completaste: ${m.title}` }])),
+  ...Object.fromEntries(ROUTE.map((m) => [`mision-${m.id}`, { emoji: m.emoji, name: `Misión ${m.num}`, desc: `Completaste: ${m.title}` }])),
 };
 
 export function defaultState() {
@@ -38,7 +38,11 @@ export const mState = (id) => (S.state.missions[id] ??= { solved: 0, done: false
 export const missionDone = (id) => !!S.state.missions[id]?.done;
 export const missionsDoneCount = () => ROUTE.filter((m) => missionDone(m.id)).length;
 // Una misión se abre cuando la anterior está hecha (la docente puede abrirlas todas).
-export const missionOpen = (id) => S.teacherView || id === ROUTE[0].id || missionDone(id - 1);
+export const missionOpen = (id) => {
+  if (S.teacherView) return true;
+  const i = ROUTE.findIndex((m) => m.id === id);
+  return i === 0 || (i > 0 && missionDone(ROUTE[i - 1].id));
+};
 
 let saveTimer = null;
 let pending = [];
@@ -97,6 +101,20 @@ export function markMissionSolved(mission, ex, { firstTry, usedHint }) {
   common(firstTry, usedHint);
   save({ mision: mission.id, tipo: ex.type, correcto: true, pista: usedHint, xp: gain, modo: ms.done && !finished ? "libre" : "mision" });
   return { gain, finished };
+}
+
+// Misiones con pantalla propia (simulador, IA humana): suman puntos y se completan cuando cumplen su meta.
+export function customProgress(mission, gain, finish, log) {
+  const ms = mState(mission.id);
+  let finished = false;
+  if (gain > 0) S.state.xp += gain;
+  if (finish && !ms.done) {
+    ms.done = true;
+    finished = true;
+    award(`mision-${mission.id}`);
+  }
+  save({ mision: mission.id, tipo: mission.kind, correcto: true, xp: gain, modo: "mision", ...(log || {}) });
+  return { finished };
 }
 
 export function markFail(mission, ex) {

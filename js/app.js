@@ -4,7 +4,9 @@ import * as api from "./api.js";
 import { DEFAULT_PRIZES, CANDY_IDS } from "./api.js";
 import { buddy } from "./honti.js";
 import { initA11y, listenButton, stopSpeaking } from "./a11y.js";
-import { MISSIONS, ROUTE, newExercise } from "./missions.js";
+import { MISSIONS, ROUTE, newExercise, nextInRoute } from "./missions.js";
+import { viewSim } from "./sim.js";
+import { viewPareja } from "./pareja.js";
 import { renderExercise } from "./exercises.js";
 import { PERSONAL_RE, localReply } from "./chat-local.js";
 import {
@@ -265,7 +267,7 @@ function routeCard() {
     h("div", { class: "route-grid" }, MISSIONS.map((m) => {
       const open = !m.soon && missionOpen(m.id);
       const cls = m.soon ? "lock soon" : missionDone(m.id) ? "done" : open ? (currentMission()?.id === m.id ? "cur" : "") : "lock";
-      const inner = [h("div", { class: "rdot", "aria-hidden": "true" }, missionDone(m.id) ? "✅" : m.emoji), h("div", { class: "rnum" }, `M${m.id}`), h("div", { class: "rsub" }, m.title),
+      const inner = [h("div", { class: "rdot", "aria-hidden": "true" }, missionDone(m.id) ? "✅" : m.emoji), h("div", { class: "rnum" }, `M${m.num}`), h("div", { class: "rsub" }, m.title),
         m.soon ? h("small", { class: "muted" }, "Próximamente") : !open ? h("small", { class: "muted" }, "🔒 Termina la anterior") : null];
       return open ? h("a", { class: `rnode ${cls}`, href: `#/m/${m.id}` }, inner) : h("div", { class: `rnode ${cls}`, "aria-disabled": "true" }, inner);
     })));
@@ -280,6 +282,7 @@ function viewMission(id) {
   const m = MISSIONS.find((x) => x.id === id);
   if (!m || m.soon) return notFound("Esa misión todavía no está lista.");
   if (!missionOpen(id)) return notFound("Primero termina la misión anterior. ¡Vas bien!");
+  if (m.kind) return missionFrame(m, m.kind === "sim" ? viewSim(m, missionEnd(m)) : viewPareja(m, missionEnd(m)));
   const ms = mState(id);
   ms.read = true;
 
@@ -304,7 +307,7 @@ function viewMission(id) {
       ? h("div", { class: "banner done-banner" }, h("span", {}, "🏅 ¡Misión completa! Ahora es práctica libre: siempre hay una nueva."),
           h("span", { class: "row", style: { margin: 0 } },
             h("a", { class: "btn lime", href: `#/m/${id}/medida` }, "🤖 Práctica a la medida"),
-            nextMission(id) && h("a", { class: "btn primary", href: `#/m/${nextMission(id).id}` }, `Siguiente: M${nextMission(id).id} ▶️`)))
+            nextMission(id) && h("a", { class: "btn primary", href: `#/m/${nextMission(id).id}` }, `Siguiente: M${nextMission(id).num} ▶️`)))
       : h("div", { class: "mission-progress" },
           h("span", {}, `Resuelve ${CFG.MISSION_GOAL} ejercicios para completar la misión:`),
           h("span", { class: "dots", role: "img", "aria-label": `${n} de ${CFG.MISSION_GOAL}` }, Array.from({ length: CFG.MISSION_GOAL }, (_, i) => h("span", { class: `dot ${i < n ? "ok" : ""} ${i === n ? "now" : ""}` }))));
@@ -320,7 +323,7 @@ function viewMission(id) {
       onSolved: ({ firstTry, usedHint }) => {
         const { gain, finished } = markMissionSolved(m, ex, { firstTry, usedHint });
         if (finished) {
-          b.say(`¡Lo lograste! Completaste la misión ${id}. ${nextMission(id) ? "La siguiente ya está abierta." : ""}`, "cheer", true);
+          b.say(`¡Lo lograste! Completaste la misión ${m.num}. ${nextMission(id) ? "La siguiente ya está abierta." : ""}`, "cheer", true);
           confetti();
         } else b.say(gain ? `¡Bien hecho! +${gain} puntos.` : "¡Bien hecho! Sigue practicando.", "cheer", true);
         put(prog, progress());
@@ -337,11 +340,36 @@ function viewMission(id) {
   next();
   save();
   return h("div", { class: "mission-page" },
-    h("nav", { class: "crumbs", "aria-label": "Ruta" }, h("a", { href: "#/misiones" }, "🗺️ Misiones"), " › ", `Misión ${id}`),
-    h("div", { class: "mission-head" }, h("span", { class: "m-emoji", "aria-hidden": "true" }, m.emoji), h("div", {}, h("div", { class: "m-num" }, `Misión ${id}`), h("h1", {}, m.title))),
+    h("nav", { class: "crumbs", "aria-label": "Ruta" }, h("a", { href: "#/misiones" }, "🗺️ Misiones"), " › ", `Misión ${m.num}`),
+    h("div", { class: "mission-head" }, h("span", { class: "m-emoji", "aria-hidden": "true" }, m.emoji), h("div", {}, h("div", { class: "m-num" }, `Misión ${m.num}`), h("h1", {}, m.title))),
     ficha, practice);
 }
-const nextMission = (id) => ROUTE.find((x) => x.id === id + 1) || null;
+const nextMission = (id) => nextInRoute(id);
+
+// Marco común de las misiones con pantalla propia: migas, título, ficha corta y el contenido.
+function missionFrame(m, content) {
+  mState(m.id).read = true;
+  return h("div", { class: "mission-page" },
+    h("nav", { class: "crumbs", "aria-label": "Ruta" }, h("a", { href: "#/misiones" }, "🗺️ Misiones"), " › ", `Misión ${m.num}`),
+    h("div", { class: "mission-head" }, h("span", { class: "m-emoji", "aria-hidden": "true" }, m.emoji), h("div", {}, h("div", { class: "m-num" }, `Misión ${m.num}`), h("h1", {}, m.title))),
+    h("section", { class: "card ficha" },
+      h("div", { class: "ex-head" }, h("h2", {}, "📒 Cómo funciona"), listen(() => m.ficha.map((c) => c.text).join(". "))),
+      h("div", { class: "ficha-grid" }, m.ficha.map((c) => h("article", { class: "fcard" },
+        h("div", { class: "fcard-icon", "aria-hidden": "true" }, c.icon), h("div", {}, h("p", {}, c.text)))))),
+    content);
+}
+
+// Lo que se muestra al completar una misión con pantalla propia.
+function missionEnd(m) {
+  return {
+    done: () => missionDone(m.id),
+    celebrate: () => { confetti(); renderTopbar(); },
+    nextLink: () => {
+      const n = nextMission(m.id);
+      return n ? h("a", { class: "btn primary", href: `#/m/${n.id}` }, `Siguiente: M${n.num} ▶️`) : null;
+    },
+  };
+}
 
 // ---------------- Práctica a la medida (igual que en 9°) ----------------
 function validAI(e) {
@@ -354,7 +382,7 @@ function validAI(e) {
 
 function viewTailored(id) {
   const m = MISSIONS.find((x) => x.id === id);
-  if (!m || m.soon) return notFound("Esa misión todavía no está lista.");
+  if (!m || m.soon || m.kind) return notFound("Esa misión todavía no está lista.");
   if (!missionDone(id) && !S.teacherView) return notFound("La práctica a la medida se abre cuando completas la misión.");
   const a = aiState();
   const b = buddy("Déjame pensar un ejercicio a tu medida…", "think");
@@ -409,7 +437,7 @@ function viewTailored(id) {
   };
   load();
   return h("div", { class: "ai" },
-    h("nav", { class: "crumbs", "aria-label": "Ruta" }, h("a", { href: `#/m/${id}` }, `Misión ${id}`), " › ", "Práctica a la medida"),
+    h("nav", { class: "crumbs", "aria-label": "Ruta" }, h("a", { href: `#/m/${id}` }, `Misión ${m.num}`), " › ", "Práctica a la medida"),
     h("h1", {}, `🤖 Práctica a la medida · ${m.title}`),
     h("section", { class: "card" }, scale, pips, left),
     b.el, slot);

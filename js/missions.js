@@ -419,6 +419,26 @@ export const MISSIONS = [
       card("💡", "Si la IA dibuja algo que no va, agrégalo aquí: \"No debe tener…\"."),
     ],
   },
+  // Misiones con pantalla propia (kind). Sus id son nuevos para no mezclar el progreso guardado.
+  {
+    id: 14, emoji: "🎨", title: "La IA de Honti: simulador", kind: "sim",
+    tema: "armar un prompt con los 7 pasos y ver cómo la IA adivina lo que falta",
+    ficha: [
+      card("🎨", "Esta es una IA de mentiras: dibuja tu animal según las fichas que eliges."),
+      card("🤔", "Si falta un paso, la IA adivina… ¡y se equivoca! Mira qué inventa."),
+      card("🏆", "Logra la imagen perfecta con 3 animales distintos para completar la misión."),
+    ],
+  },
+  {
+    id: 15, emoji: "🧑‍🤝‍🧑", title: "IA humana (en parejas)", kind: "pareja",
+    tema: "una persona hace de IA y dibuja solo lo que escucha del prompt",
+    ficha: [
+      card("✏️", "Necesitan una hoja y un lápiz por persona."),
+      card("🗣️", "Quien escribe lee el prompt en voz alta. Quien es la IA dibuja SOLO lo que escucha, en 1 minuto."),
+      card("🤐", "La IA no puede preguntar nada, igual que una IA de verdad."),
+      card("🔄", "Hacen 4 rondas: un prompt corto y uno completo, y luego cambian de papel."),
+    ],
+  },
   {
     id: 9, emoji: "🛠️", title: "Prompt malo vs. prompt bueno", gen: "arreglar",
     tema: "arreglar un prompt vago usando los 7 pasos, quitar lo que no va (personas, nombres) y encontrar el paso que falta",
@@ -445,7 +465,11 @@ export const MISSIONS = [
   { id: 13, emoji: "🃏", title: "Mi cromo", soon: true },
 ];
 
+// El número que ve el estudiante (M1, M2…) es la posición en la ruta, no el id interno.
+MISSIONS.forEach((m, i) => { m.num = i + 1; });
 export const ROUTE = MISSIONS.filter((m) => !m.soon);
+export const missionById = (id) => MISSIONS.find((m) => m.id === id) || null;
+export const nextInRoute = (id) => ROUTE[ROUTE.findIndex((m) => m.id === id) + 1] || null;
 
 // Una práctica nueva de la misión. Evita repetir el mismo tipo de ejercicio seguido.
 export function newExercise(mission, r, lvl = 1, lastIdx = -1) {
